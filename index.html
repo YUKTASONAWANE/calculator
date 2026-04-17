@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator</title>
+  <style>
+    :root {
+      --bg: #1f2937;
+      --panel: #111827;
+      --btn: #374151;
+      --btn-accent: #2563eb;
+      --btn-op: #f59e0b;
+      --text: #f9fafb;
+      --text-muted: #9ca3af;
+      --shadow: rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, #2563eb 0%, #0f172a 55%);
+      color: var(--text);
+      font-family: Inter, system-ui, sans-serif;
+    }
+
+    .calculator {
+      width: min(360px, 95vw);
+      border-radius: 28px;
+      background: linear-gradient(180deg, #111827 0%, #1f2937 100%);
+      box-shadow: 0 20px 50px var(--shadow);
+      padding: 24px;
+    }
+
+    .display {
+      width: 100%;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 24px 20px;
+      margin-bottom: 20px;
+      text-align: right;
+      overflow-wrap: anywhere;
+      min-height: 96px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .display .expression {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .display .result {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .button-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .button {
+      padding: 20px 0;
+      border: none;
+      border-radius: 18px;
+      background: var(--btn);
+      color: var(--text);
+      font-size: 1.15rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+      box-shadow: 0 10px 16px rgba(0, 0, 0, 0.15);
+    }
+
+    .button:hover,
+    .button:focus {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+    }
+
+    .button:active {
+      transform: translateY(1px);
+    }
+
+    .button.operator {
+      background: var(--btn-op);
+      color: #111827;
+    }
+
+    .button.accent {
+      background: var(--btn-accent);
+      color: #ffffff;
+    }
+
+    .button.zero {
+      grid-column: span 2;
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" aria-label="Calculator">
+    <section class="display" aria-live="polite">
+      <div class="expression" id="expression">0</div>
+      <div class="result" id="result">0</div>
+    </section>
+
+    <div class="button-grid">
+      <button class="button accent" id="clear">AC</button>
+      <button class="button accent" id="delete">DEL</button>
+      <button class="button operator" data-value="%">%</button>
+      <button class="button operator" data-value="/">÷</button>
+
+      <button class="button" data-value="7">7</button>
+      <button class="button" data-value="8">8</button>
+      <button class="button" data-value="9">9</button>
+      <button class="button operator" data-value="*">×</button>
+
+      <button class="button" data-value="4">4</button>
+      <button class="button" data-value="5">5</button>
+      <button class="button" data-value="6">6</button>
+      <button class="button operator" data-value="-">−</button>
+
+      <button class="button" data-value="1">1</button>
+      <button class="button" data-value="2">2</button>
+      <button class="button" data-value="3">3</button>
+      <button class="button operator" data-value="+">+</button>
+
+      <button class="button zero" data-value="0">0</button>
+      <button class="button" data-value=".">.</button>
+      <button class="button accent" id="equals">=</button>
+    </div>
+  </main>
+
+  <script>
+    const expressionEl = document.getElementById('expression');
+    const resultEl = document.getElementById('result');
+    const buttons = document.querySelectorAll('.button[data-value]');
+    const clearButton = document.getElementById('clear');
+    const deleteButton = document.getElementById('delete');
+    const equalsButton = document.getElementById('equals');
+
+    let expression = '';
+
+    const updateDisplay = () => {
+      expressionEl.textContent = expression || '0';
+      resultEl.textContent = expression ? evaluateExpression(expression) : '0';
+    };
+
+    const sanitizeExpression = (value) => {
+      return value.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+    };
+
+    const evaluateExpression = (value) => {
+      try {
+        const sanitized = sanitizeExpression(value);
+        const result = Function(`"use strict"; return (${sanitized})`)();
+        return Number.isFinite(result) ? result : 'Error';
+      } catch {
+        return 'Error';
+      }
+    };
+
+    const appendValue = (value) => {
+      if (value === '.' && expression.slice(-1) === '.') return;
+      if (expression === '' && ['+', '-', '*', '/', '%'].includes(value)) {
+        if (value !== '-') return;
+      }
+      expression += value;
+      updateDisplay();
+    };
+
+    buttons.forEach(button => {
+      button.addEventListener('click', () => {
+        appendValue(button.dataset.value);
+      });
+    });
+
+    clearButton.addEventListener('click', () => {
+      expression = '';
+      updateDisplay();
+    });
+
+    deleteButton.addEventListener('click', () => {
+      expression = expression.slice(0, -1);
+      updateDisplay();
+    });
+
+    equalsButton.addEventListener('click', () => {
+      const current = evaluateExpression(expression);
+      expression = current === 'Error' ? '' : String(current);
+      updateDisplay();
+    });
+
+    window.addEventListener('keydown', (event) => {
+      const key = event.key;
+      if (/[0-9]/.test(key) || ['+', '-', '*', '/', '%', '.'].includes(key)) {
+        event.preventDefault();
+        appendValue(key);
+      }
+      if (key === 'Enter' || key === '=') {
+        event.preventDefault();
+        equalsButton.click();
+      }
+      if (key === 'Backspace') {
+        event.preventDefault();
+        deleteButton.click();
+      }
+      if (key.toLowerCase() === 'c') {
+        event.preventDefault();
+        clearButton.click();
+      }
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
+'@
